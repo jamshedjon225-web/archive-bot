@@ -2,7 +2,7 @@ import os, json, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from datetime import datetime
 from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, ContextTypes, TypeHandler
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "8607218008:AAG3PAfBi-ik1xbSLn5el8xB3yHVaIOKsNA")
 ADMIN_ID = 919451115  # <-- ТВОЙ ID из @userinfobot, ОБЯЗАТЕЛЬНО поменяй
@@ -30,15 +30,15 @@ def keep_alive():
     HTTPServer(("0.0.0.0", port), H).serve_forever()
 threading.Thread(target=keep_alive, daemon=True).start()
 
-# === БИЗНЕС-СООБЩЕНИЯ ===
+# === СОХРАНЕНИЕ ===
 async def business_save(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    msg = update.business_message
+    msg = update.business_message or update.edited_business_message
     if not msg:
         return
     chat = msg.chat
     cid = str(chat.id)
     name = chat.first_name or "Клиент"
-    text = msg.text or f"[{msg.effective_attachment.__class__.__name__ if msg.effective_attachment else 'медиа'}]"
+    text = msg.text or "[медиа]"
     sender = "ТЫ" if msg.from_user and msg.from_user.id == ADMIN_ID else name
     time = datetime.now().strftime("%d.%m %H:%M")
 
@@ -48,11 +48,17 @@ async def business_save(update: Update, context: ContextTypes.DEFAULT_TYPE):
     archive[cid]["messages"] = archive[cid]["messages"][-200:]
     save()
     print(f"SAVED {name}: {text}", flush=True)
-    # отладка - тебе прилетит, что бот увидел сообщение
     try:
         await context.bot.send_message(ADMIN_ID, f"📥 Увидел сообщение от {name}: {text}")
-    except: pass
+    except:
+        pass
 
+# === ЛОВИМ ВСЕ ОБНОВЛЕНИЯ ===
+async def log_all(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    print(f"UPDATE ПРИШЁЛ: {update.to_dict()}", flush=True)
+    await business_save(update, context)
+
+# === КОМАНДЫ ===
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID: return
     await update.message.reply_text("Секретарь включён ✅\n/archive - клиенты\n/history ID - переписка")
@@ -78,12 +84,12 @@ async def history_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msgs = archive[cid]["messages"][-30:]
     await update.message.reply_text(f"Переписка с {archive[cid]['name']}:\n\n" + "\n".join(msgs))
 
+# === ЗАПУСК - САМЫЙ НИЗ ФАЙЛА ===
 if __name__ == "__main__":
     app = Application.builder().token(BOT_TOKEN).build()
-    # ловим ВСЕ бизнес-сообщения - и входящие, и твои ответы
-    app.add_handler(MessageHandler(filters.UpdateType.BUSINESS_MESSAGE, business_save))
+    app.add_handler(TypeHandler(Update, log_all), group=-1)
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("archive", archive_cmd))
     app.add_handler(CommandHandler("history", history_cmd))
     print("Secretary PTB started...", flush=True)
-    app.run_polling()
+    app.run_polling(allowed_updates=Update.ALL_TYPES)
