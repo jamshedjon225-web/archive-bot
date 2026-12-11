@@ -3,6 +3,16 @@ import asyncio
 import sqlite3
 from aiogram import Bot, Dispatcher
 from aiogram.types import Message, FSInputFile
+import os, threading
+from flask import Flask
+app = Flask(__name__)
+@app.route('/')
+def home():
+    return "Bot is alive!"
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+threading.Thread(target=run_web, daemon=True).start()
 TOKEN = "8607218008:AAG3PAfBi-ik1xbSLn5el8xB3yHVaIOKsNA"
 OWNER_ID = 919451115
 BASE_DIR = "archive_v3"
