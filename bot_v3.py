@@ -4,8 +4,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import telebot
 
 # ===== ВСТАВЬ СЮДА =====
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "ВСТАВЬ_СЮДА_ТОКЕН")
-ADMIN_ID = 123456789  # твой ID, узнается у @userinfobot
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "8607218008:AAG3PAfBi-ik1xbSLn5el8xB3yHVaIOKsNA")
+ADMIN_ID = 919451115  # твой ID, узнается у @userinfobot
 # ========================
 
 bot = telebot.TeleBot(BOT_TOKEN)
